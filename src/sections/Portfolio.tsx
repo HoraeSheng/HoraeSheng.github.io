@@ -18,8 +18,61 @@ interface Project {
   offset?: number;
 }
 
+interface ResponsiveImageProps {
+  src: string;
+  alt: string;
+  className: string;
+  sizes: string;
+  loading?: 'eager' | 'lazy';
+  fetchPriority?: 'high' | 'low' | 'auto';
+}
+
+const OPTIMIZED_WIDTHS = [480, 960, 1600, 2400];
+
 const normalizeImage = (img: ProjectImageInput): ProjectImage => {
   return typeof img === 'string' ? { src: img } : img;
+};
+
+/**
+ * Portfolio originals stay untouched in /images/portfolio.
+ * The build script creates high-quality WebP derivatives in
+ * /images/portfolio-optimized using the same relative file path.
+ */
+const getOptimizedSrcSet = (src: string): string | undefined => {
+  const prefix = '/images/portfolio/';
+  if (!src.startsWith(prefix)) return undefined;
+
+  const relativePath = src.slice(prefix.length);
+  if (!/\.(jpe?g|png|webp|tiff?|avif)$/i.test(relativePath)) return undefined;
+
+  return OPTIMIZED_WIDTHS
+    .map(width => `/images/portfolio-optimized/${relativePath}-${width}.webp ${width}w`)
+    .join(', ');
+};
+
+const ResponsiveImage = ({
+  src,
+  alt,
+  className,
+  sizes,
+  loading = 'lazy',
+  fetchPriority = 'low',
+}: ResponsiveImageProps) => {
+  const srcSet = getOptimizedSrcSet(src);
+
+  return (
+    <picture className="block h-full w-full">
+      {srcSet && <source type="image/webp" srcSet={srcSet} sizes={sizes} />}
+      <img
+        src={src}
+        alt={alt}
+        className={className}
+        loading={loading}
+        decoding="async"
+        fetchPriority={fetchPriority}
+      />
+    </picture>
+  );
 };
 
 const Portfolio = () => {
@@ -35,7 +88,7 @@ const Portfolio = () => {
     >;
 
     return Object.values(modules)
-      .map(m => m.default)
+      .map(module => module.default)
       .sort((a, b) => (a.offset ?? 0) - (b.offset ?? 0));
   }, []);
 
@@ -55,30 +108,33 @@ const Portfolio = () => {
   }, []);
 
   return (
-    <section id="portfolio" ref={sectionRef} className="relative py-24 md:py-32 lg:py-40 bg-white">
-      <div className="max-w-7xl mx-auto px-6 lg:px-8">
-        <div className="text-center mb-16 md:mb-24">
+    <section id="portfolio" ref={sectionRef} className="relative bg-white py-24 md:py-32 lg:py-40">
+      <div className="mx-auto max-w-7xl px-6 lg:px-8">
+        <div className="mb-16 text-center md:mb-24">
           <div
-            className={`flex items-center justify-center gap-4 mb-6 transition-all duration-600 ease-out-expo ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'
+            className={`mb-6 flex items-center justify-center gap-4 transition-all duration-600 ease-out-expo ${
+              isVisible ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'
             }`}
           >
             <div className="h-px w-12 bg-teal-500" />
-            <span className="text-teal-500 text-sm font-medium tracking-wider uppercase">我的作品</span>
+            <span className="text-sm font-medium uppercase tracking-wider text-teal-500">我的作品</span>
             <div className="h-px w-12 bg-teal-500" />
           </div>
 
           <h2
-            className={`text-3xl md:text-4xl lg:text-5xl font-semibold text-black transition-all duration-700 ease-spring ${
-              isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-12'
+            className={`text-3xl font-semibold text-black transition-all duration-700 ease-spring md:text-4xl lg:text-5xl ${
+              isVisible ? 'translate-y-0 opacity-100' : 'translate-y-12 opacity-0'
             }`}
             style={{ transitionDelay: '100ms' }}
           >
             捕捉瞬间
           </h2>
+          <p className="mt-4 text-sm tracking-wide text-gray-500">
+            {projects.length} 个系列 · {projects.reduce((total, project) => total + (project.images?.length ?? 0), 0)} 张照片
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8 lg:grid-cols-3">
           {projects.map((project, index) => {
             const cover = project.images?.length ? normalizeImage(project.images[0]) : null;
 
@@ -86,94 +142,104 @@ const Portfolio = () => {
               <div
                 key={project.id}
                 className={`group relative transition-all duration-800 ease-spring ${
-                  isVisible ? 'opacity-100 translate-y-0 rotate-0' : 'opacity-0 translate-y-20 -rotate-y-15'
+                  isVisible ? 'translate-y-0 rotate-0 opacity-100' : 'translate-y-20 -rotate-y-15 opacity-0'
                 }`}
                 style={{
-                  transitionDelay: `${200 + index * 150}ms`,
-                  marginTop: `${project.offset ?? 0}px`,
+                  transitionDelay: `${200 + index * 120}ms`,
+                  // Keep the original staggered layout on the first row.
+                  // Additional categories start at the normal grid position.
+                  marginTop: index < 3 ? `${project.offset ?? 0}px` : 0,
                 }}
               >
-                <div
-                  className="relative aspect-[3/4] overflow-hidden rounded-lg cursor-pointer card-hover"
+                <button
+                  type="button"
+                  aria-label={`查看${project.title}摄影作品`}
+                  aria-haspopup="dialog"
+                  className="card-hover relative block aspect-[3/4] w-full cursor-pointer overflow-hidden rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 focus-visible:ring-offset-4"
                   onClick={() => {
                     setSelectedProject(project);
                     setSelectedImage(null);
                   }}
                 >
-                  {cover && (
-                    <img
+                  {cover ? (
+                    <ResponsiveImage
                       src={cover.src}
                       alt={project.title}
-                      className="w-full h-full object-cover img-zoom"
-                      loading={index < 3 ? 'eager' : 'lazy'}
-                      decoding="async"
-                      fetchPriority={index === 0 ? 'high' : 'low'}
+                      className="img-zoom h-full w-full object-cover"
+                      sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                      loading="lazy"
+                      fetchPriority="low"
                     />
+                  ) : (
+                    <div className="h-full w-full bg-gray-100" />
                   )}
 
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-60 group-hover:opacity-80 transition-opacity duration-500" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-80" />
 
-                  <div className="absolute inset-0 p-6 flex flex-col justify-end">
+                  <div className="absolute inset-0 flex flex-col justify-end p-6">
                     <div className="transform transition-all duration-400 ease-out-expo">
-                      <p className="text-white/60 text-xs font-light tracking-wider mb-1">{project.subtitle}</p>
-                      <h3 className="text-white text-xl md:text-2xl font-semibold">{project.title}</h3>
+                      <p className="mb-1 text-xs font-light tracking-wider text-white/60">{project.subtitle}</p>
+                      <h3 className="text-xl font-semibold text-white md:text-2xl">{project.title}</h3>
                     </div>
 
-                    <div className="overflow-hidden max-h-0 group-hover:max-h-24 transition-all duration-500 ease-out-expo">
-                      <p className="text-white/80 text-sm mt-3 line-clamp-2">{project.description}</p>
+                    <div className="max-h-0 overflow-hidden transition-all duration-500 ease-out-expo group-hover:max-h-24">
+                      <p className="mt-3 line-clamp-2 text-sm text-white/80">{project.description}</p>
                     </div>
 
-                    <div className="flex items-center gap-2 mt-4 opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-400 ease-out-expo">
-                      <span className="text-white text-sm font-medium">查看全部</span>
-                      <ArrowUpRight className="w-4 h-4 text-white" />
+                    <div className="mt-4 flex translate-y-4 items-center gap-2 opacity-0 transition-all duration-400 ease-out-expo group-hover:translate-y-0 group-hover:opacity-100">
+                      <span className="text-sm font-medium text-white">查看全部</span>
+                      <ArrowUpRight className="h-4 w-4 text-white" />
                     </div>
                   </div>
-                </div>
+                </button>
               </div>
             );
           })}
         </div>
       </div>
 
-      {/* 项目弹窗 */}
       <Dialog
         open={!!selectedProject}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) {
             setSelectedProject(null);
             setSelectedImage(null);
           }
         }}
       >
-        <DialogContent className="max-w-6xl w-[95vw] max-h-[90vh] overflow-y-auto p-0">
+        <DialogContent className="max-h-[90vh] w-[95vw] max-w-6xl overflow-y-auto p-0">
           {selectedProject && (
             <>
               <DialogHeader className="p-6 pb-0">
-                <DialogTitle className="text-2xl md:text-3xl font-semibold">{selectedProject.title}</DialogTitle>
-                <p className="text-gray-500 text-sm mt-1">{selectedProject.subtitle}</p>
-                <p className="text-gray-600 mt-4 leading-relaxed">{selectedProject.description}</p>
+                <DialogTitle className="text-2xl font-semibold md:text-3xl">
+                  {selectedProject.title}
+                </DialogTitle>
+                <p className="mt-1 text-sm text-gray-500">{selectedProject.subtitle}</p>
+                <p className="mt-4 leading-relaxed text-gray-600">{selectedProject.description}</p>
               </DialogHeader>
 
               <div className="p-6">
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  {selectedProject.images.map((imgRaw, idx) => {
+                <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+                  {selectedProject.images.map((imgRaw, index) => {
                     const img = normalizeImage(imgRaw);
+
                     return (
-                      <div
-                        key={idx}
-                        className="aspect-[3/4] overflow-hidden rounded-lg cursor-pointer group"
+                      <button
+                        type="button"
+                        key={img.src}
+                        aria-label={`查看${selectedProject.title}第${index + 1}张照片`}
+                        className="group aspect-[3/4] cursor-pointer overflow-hidden rounded-lg border-0 bg-transparent p-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                         onClick={() => setSelectedImage(img)}
-                        title={img.caption || ''}
                       >
-                        <img
+                        <ResponsiveImage
                           src={img.src}
-                          alt={`${selectedProject.title} - ${idx + 1}`}
-                          className="w-full h-full object-cover transition-transform duration-500 ease-out-expo group-hover:scale-110"
+                          alt={img.caption || `${selectedProject.title} - ${index + 1}`}
+                          className="h-full w-full object-cover transition-transform duration-500 ease-out-expo group-hover:scale-110"
+                          sizes="(max-width: 767px) 50vw, 33vw"
                           loading="lazy"
-                          decoding="async"
                           fetchPriority="low"
                         />
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -183,28 +249,28 @@ const Portfolio = () => {
         </DialogContent>
       </Dialog>
 
-      {/* 单图弹窗（带描述） */}
       <Dialog
         open={!!selectedImage}
-        onOpenChange={(open) => {
+        onOpenChange={open => {
           if (!open) setSelectedImage(null);
         }}
       >
-        <DialogContent className="max-w-5xl w-[95vw] p-0 bg-black/95 border-none">
+        <DialogContent className="w-[95vw] max-w-5xl border-none bg-black/95 p-0">
           {selectedImage && (
             <div className="relative">
+              {/* The original file is used in the lightbox to preserve full-resolution detail. */}
               <img
                 src={selectedImage.src}
-                alt="Lightbox"
-                className="w-full h-auto max-h-[80vh] object-contain"
+                alt={selectedImage.caption || '摄影作品原图'}
+                className="max-h-[80vh] w-full object-contain"
                 loading="eager"
                 decoding="async"
                 fetchPriority="high"
               />
 
               {selectedImage.caption && (
-                <div className="absolute left-0 right-0 bottom-0 p-4 bg-black/60">
-                  <p className="text-white/90 text-sm leading-relaxed">{selectedImage.caption}</p>
+                <div className="absolute bottom-0 left-0 right-0 bg-black/60 p-4">
+                  <p className="text-sm leading-relaxed text-white/90">{selectedImage.caption}</p>
                 </div>
               )}
             </div>

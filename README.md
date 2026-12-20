@@ -1,66 +1,82 @@
-# Horae 摄影作品集
+# HoraeSheng Photography
 
-一个极简主义风格的个人摄影作品集网站，使用 React + TypeScript + Tailwind CSS 构建。
+A personal photography portfolio built with React, TypeScript, Vite and Tailwind CSS.
 
-## 在线预览
+**Live website:** https://horaesheng.github.io/
 
-访问您的网站：`https://您的域名.netlify.app`
+## Stack
 
-访问 CMS 管理后台：`https://您的域名.netlify.app/admin`
+- React 19 + TypeScript
+- Vite 7
+- Tailwind CSS
+- GitHub Actions for build and deployment
+- GitHub Pages for static hosting
+- Sharp for generating responsive WebP display copies during build
 
-## 技术栈
+## Project structure
 
-- **框架**: React 19 + TypeScript
-- **构建工具**: Vite 7
-- **样式**: Tailwind CSS 3.4
-- **UI 组件**: shadcn/ui
-- **CMS**: Netlify CMS
-- **部署**: Netlify
+```text
+content/
+  hero.json
+  about.json
+  contact.json
+  portfolio/
+    nature.json
+    architecture.json
+    city.json
+    life.json
 
-## 项目结构
+public/
+  images/
+    hero/
+    about/
+    portfolio/
+      nature/
+      architecture/
+      city/
+      life/
 
+src/
+  components/
+  sections/
+scripts/
+  optimize-portfolio-images.mjs
 ```
-├── content/              # CMS 管理的内容数据
-│   ├── hero.json         # 首页内容
-│   ├── about.json        # 关于我
-│   ├── contact.json      # 联系方式
-│   └── portfolio/        # 作品集数据
-├── public/
-│   ├── admin/            # CMS 管理界面
-│   └── images/           # 图片资源
-├── src/
-│   ├── components/       # 组件
-│   ├── sections/         # 页面区域
-│   └── ...
-└── ...
-```
 
-## 本地开发
+## Local development
 
 ```bash
-# 安装依赖
 npm install
-
-# 启动开发服务器
 npm run dev
-
-# 构建
-npm run build
 ```
 
-## 内容管理
+The predev/prebuild scripts generate responsive WebP display copies from the original portfolio photos. The original files are never overwritten.
 
-通过 Netlify CMS 管理网站内容：
+To create a production build:
 
-1. 访问 `https://您的域名.netlify.app/admin`
-2. 使用 Netlify Identity 登录
-3. 在图形化界面中编辑内容
-4. 点击发布，网站自动更新
+```bash
+npm run build
+npm run preview
+```
 
-## 部署指南
+## Manage portfolio photos through GitHub
 
-详见 [DEPLOY_GUIDE.md](./DEPLOY_GUIDE.md)
+This project does not use Netlify CMS or another CMS. Manage photos directly in this repository:
 
-## 许可证
+1. Upload the original photo into `public/images/portfolio/<category>/`.
+2. Add its path and optional caption to the matching `content/portfolio/<category>.json` file.
+3. Commit the changes to `main`; GitHub Actions builds and publishes the website automatically.
+
+See [PHOTO_MANAGEMENT.md](./PHOTO_MANAGEMENT.md) for the exact steps and JSON format.
+
+## Deployment
+
+The `.github/workflows/deploy.yml` workflow builds pull requests for validation and deploys pushes to `main` to GitHub Pages.
+
+The Vite base path is `/`, suitable for this user-site repository (`HoraeSheng.github.io`).
+
+See [DEPLOY_GUIDE.md](./DEPLOY_GUIDE.md).
+
+## License
 
 MIT

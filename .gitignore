@@ -8,6 +8,9 @@ dist
 dist-ssr
 *.local
 
+# Generated responsive portfolio images (created automatically before dev/build)
+/public/images/portfolio-optimized/
+
 # Editor
 .vscode/*
 !.vscode/extensions.json
