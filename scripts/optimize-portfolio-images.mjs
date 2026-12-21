@@ -7,7 +7,7 @@ const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 const sourceRoot = path.join(projectRoot, 'public', 'images', 'portfolio');
 const outputRoot = path.join(projectRoot, 'public', 'images', 'portfolio-optimized');
 const supportedExtensions = new Set(['.jpg', '.jpeg', '.png', '.webp', '.tif', '.tiff', '.avif']);
-const targetWidths = [480, 960, 1600, 2400];
+const targetWidths = [960, 1920];
 
 await rm(outputRoot, { recursive: true, force: true });
 await mkdir(outputRoot, { recursive: true });
@@ -46,7 +46,7 @@ for (const categoryEntry of categories) {
       await sharp(sourcePath)
         .rotate()
         .resize({ width, withoutEnlargement: true, fit: 'inside' })
-        .webp({ quality: 92, effort: 5, smartSubsample: true })
+        .webp({ quality: 90, effort: 5, smartSubsample: true })
         .toFile(outputPath);
 
       generatedFiles += 1;
@@ -57,5 +57,5 @@ for (const categoryEntry of categories) {
 }
 
 console.log(
-  `Portfolio image optimization complete: ${processedImages} original images processed, ${generatedFiles} WebP files generated. Originals were not modified.`
+  `Portfolio image optimization complete: ${processedImages} original images processed, ${generatedFiles} WebP files generated (960px and 1920px targets). Originals were not modified.`
 );
