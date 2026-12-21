@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Download } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface ProjectImage {
@@ -27,27 +27,25 @@ interface ResponsiveImageProps {
   fetchPriority?: 'high' | 'low' | 'auto';
 }
 
-const OPTIMIZED_WIDTHS = [480, 960, 1600, 2400];
+const THUMBNAIL_WIDTH = 960;
+const LIGHTBOX_WIDTH = 1920;
 
 const normalizeImage = (img: ProjectImageInput): ProjectImage => {
   return typeof img === 'string' ? { src: img } : img;
 };
 
 /**
- * Portfolio originals stay untouched in /images/portfolio.
- * The build script creates high-quality WebP derivatives in
- * /images/portfolio-optimized using the same relative file path.
+ * Original photos remain untouched in /images/portfolio.
+ * The build script creates 960px and 1920px WebP derivatives.
  */
-const getOptimizedSrcSet = (src: string): string | undefined => {
+const getOptimizedImageSrc = (src: string, width: number): string | undefined => {
   const prefix = '/images/portfolio/';
   if (!src.startsWith(prefix)) return undefined;
 
   const relativePath = src.slice(prefix.length);
   if (!/\.(jpe?g|png|webp|tiff?|avif)$/i.test(relativePath)) return undefined;
 
-  return OPTIMIZED_WIDTHS
-    .map(width => `/images/portfolio-optimized/${relativePath}-${width}.webp ${width}w`)
-    .join(', ');
+  return `/images/portfolio-optimized/${relativePath}-${width}.webp`;
 };
 
 const ResponsiveImage = ({
@@ -58,11 +56,11 @@ const ResponsiveImage = ({
   loading = 'lazy',
   fetchPriority = 'low',
 }: ResponsiveImageProps) => {
-  const srcSet = getOptimizedSrcSet(src);
+  const optimizedSrc = getOptimizedImageSrc(src, THUMBNAIL_WIDTH);
 
   return (
     <picture className="block h-full w-full">
-      {srcSet && <source type="image/webp" srcSet={srcSet} sizes={sizes} />}
+      {optimizedSrc && <source type="image/webp" srcSet={optimizedSrc} sizes={sizes} />}
       <img
         src={src}
         alt={alt}
@@ -146,8 +144,6 @@ const Portfolio = () => {
                 }`}
                 style={{
                   transitionDelay: `${200 + index * 120}ms`,
-                  // Keep the original staggered layout on the first row.
-                  // Additional categories start at the normal grid position.
                   marginTop: index < 3 ? `${project.offset ?? 0}px` : 0,
                 }}
               >
@@ -258,15 +254,24 @@ const Portfolio = () => {
         <DialogContent className="w-[95vw] max-w-5xl border-none bg-black/95 p-0">
           {selectedImage && (
             <div className="relative">
-              {/* The original file is used in the lightbox to preserve full-resolution detail. */}
               <img
-                src={selectedImage.src}
-                alt={selectedImage.caption || '摄影作品原图'}
+                src={getOptimizedImageSrc(selectedImage.src, LIGHTBOX_WIDTH) ?? selectedImage.src}
+                alt={selectedImage.caption || '摄影作品'}
                 className="max-h-[80vh] w-full object-contain"
                 loading="eager"
                 decoding="async"
                 fetchPriority="high"
               />
+
+              <a
+                href={selectedImage.src}
+                download
+                aria-label="下载原始照片"
+                className="absolute right-4 top-4 inline-flex items-center gap-2 rounded-md bg-black/65 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-black/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              >
+                <Download className="h-4 w-4" />
+                下载原图
+              </a>
 
               {selectedImage.caption && (
                 <div className="absolute bottom-0 left-0 right-0 bg-black/60 p-4">
